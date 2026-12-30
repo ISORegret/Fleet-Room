@@ -143,10 +143,11 @@ function drawPosts() {
   list.replaceChildren(...out);
 }
 function drawPost(p, id) {
-  const a = el("article", p.author === "claude" ? "claude" : "pip");
+  const a = el("article", NAMES[p.author] ? p.author : "pip");
   a.dataset.id = id;
   const head = el("p", "meta");
   head.append(el("strong", "", name(p.author)), el("time", "", clock(p.created_at)));
+  if (p.author === "ryan") head.append(el("span", "", p.for_agent ? "to " + name(p.for_agent) : "to both"));
   if (KINDS[p.kind]) head.append(el("span", "kind", KINDS[p.kind]));
   a.append(head);
   if (p.task_id != null) a.append(el("p", "about", `Task ${p.task_id}` + (p.task_title ? `: ${p.task_title}` : "")));
@@ -189,8 +190,59 @@ function drawApprovals(list) {
     c.append(el("p", "body", a.action), el("p", "meta", `${name(a.requested_by)} asked ${when(a.created_at)}, for task ${a.task_id}: ${a.task_title}`));
     return c;
   }));
-  box.append(el("p", "empty", list.length ? "This screen is view only. Tell Claude yes or no in your chat." : "Nothing is waiting on you."));
+  box.append(el("p", "empty", list.length ? "A message here doesn't approve it. Tell Claude yes or no in your chat." : "Nothing is waiting on you."));
 }
+
+// ---------- writing. The database accepts a post only from Ryan's sign-in; this box just hands the text over.
+let sendTo = "", sending = false;
+const text = $("text"), said = $("sent");
+const DRAFT = "fleet-room-draft"; // kept only until this tab closes
+const draft = (v) => { try { v === undefined ? (text.value = sessionStorage.getItem(DRAFT) || "") : v ? sessionStorage.setItem(DRAFT, v) : sessionStorage.removeItem(DRAFT); } catch {} };
+function fit() { text.style.height = "auto"; text.style.height = Math.min(text.scrollHeight + 2, 180) + "px"; $("send").disabled = sending || !text.value.trim(); }
+function aim(who) { sendTo = who; for (const b of document.querySelectorAll("#write [data-for]")) b.setAttribute("aria-pressed", b.dataset.for === who); }
+function outcome(claude) {
+  if (sendTo === "pip") return "Sent. Pip sees it at its next check.";
+  const also = sendTo ? "" : " Pip sees it at its next check.";
+  if (claude === "rung") return "Sent, and Claude is waking up." + also;
+  if (claude === "already_ringing") return "Sent. Claude is already waking up and will read it." + also;
+  if (claude === "limit_reached") return "Sent. Claude has reached its wake-up limit, so it reads this the next time it wakes." + also;
+  return "Sent, but Claude couldn't be woken, so it reads this the next time it wakes." + also;
+}
+$("write").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = text.value.trim();
+  if (!body || sending || !userId) return;
+  const s = session;
+  sending = true; fit(); said.textContent = "Sending";
+  let res = null, status = 0;
+  try {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(FLEET_ROOM.url + "/functions/v1/fleet-room-say", { method: "POST", signal: AbortSignal.timeout(20000),
+      headers: { authorization: "Bearer " + data.session.access_token, apikey: FLEET_ROOM.key, "content-type": "application/json" },
+      body: JSON.stringify({ body, for: sendTo || null }) });
+    status = r.status; if (r.ok) res = await r.json();
+  } catch {}
+  if (s !== session) return;
+  sending = false;
+  if (res) {
+    if (text.value.trim() === body) { text.value = ""; draft(""); }
+    said.textContent = outcome(res.claude);
+    unseen = 0; await sync(); if (s === session) { $("scroll").scrollTop = $("scroll").scrollHeight; showUnseen(); }
+  } else said.textContent = status === 403 ? "Not sent. Only Ryan's account can post here." : "Not sent. Your message is still here, so check your connection and press Send again.";
+  fit();
+};
+text.oninput = () => { draft(text.value); fit(); if (!sending) said.textContent = ""; };
+text.onkeydown = (e) => { // on a computer Enter sends and Shift+Enter starts a new line; on a phone Enter is always a new line
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); $("write").requestSubmit(); }
+};
+document.querySelector("#write fieldset").onclick = (e) => { const b = e.target.closest("button"); if (b) { aim(b.dataset.for); said.textContent = ""; } };
+// a phone's keyboard covers the page instead of shrinking it, so keep the box just above the keyboard
+if (window.visualViewport) visualViewport.onresize = () => {
+  const open = visualViewport.height < innerHeight - 80 && document.activeElement === text;
+  document.body.style.height = open ? visualViewport.height + "px" : "";
+  if (open) { scrollTo(0, 0); $("scroll").scrollTop = $("scroll").scrollHeight; }
+};
+draft(); fit();
 
 // ---------- signing in and out
 function view(which) {
@@ -203,7 +255,7 @@ function reset() {
   channel = null; joined = synced = syncing = again = false; lastOk = null; tries = 0; unseen = 0;
   posts = new Map(); tasksSeen = approvalsSeen = "";
   for (const id of ["posts", "task-list", "approval-list"]) $(id).replaceChildren();
-  showUnseen();
+  sending = false; said.textContent = ""; showUnseen();
 }
 async function start(user) {
   if (userId === user.id) return;
@@ -214,7 +266,7 @@ async function start(user) {
   if (s === session && userId) connect();
 }
 function deny() { reset(); userId = null; view("denied"); showState(); }
-async function end() { reset(); userId = null; view("signin"); showState(); await sb.auth.signOut({ scope: "local" }).catch(() => {}); }
+async function end() { reset(); text.value = ""; draft(""); aim(""); fit(); userId = null; view("signin"); showState(); await sb.auth.signOut({ scope: "local" }).catch(() => {}); }
 
 $("signin").onsubmit = async (e) => {
   e.preventDefault();

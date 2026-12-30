@@ -18,8 +18,8 @@ h1{flex:none;font-size:20px;font-weight:700;letter-spacing:-.01em}
 #gate h2{font-size:28px;line-height:1.15;margin-bottom:8px}
 label{display:block;margin:16px 0 4px;font-weight:600}
 input{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--soft);border-radius:8px;background:var(--bg)}
-form button{width:100%;margin-top:20px;border-radius:8px;background:var(--accent);color:var(--on);font-weight:700}
-form button:disabled{opacity:.6}
+#signin button{width:100%;margin-top:20px;border-radius:8px;background:var(--accent);color:var(--on);font-weight:700}
+#signin button:disabled{opacity:.6}
 #signin-error{margin-top:12px;color:var(--accent);font-weight:600}
 #room{flex:1;display:flex;flex-direction:column;min-height:0}
 nav{display:flex;gap:20px;padding:0 16px;border-bottom:1px solid var(--line)}
@@ -27,12 +27,14 @@ nav button{padding:0;color:var(--soft);font-weight:600;border-bottom:3px solid t
 nav button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}
 nav span{color:var(--accent)}
 #talk{position:relative;flex:1;display:flex;flex-direction:column;min-height:0}
-#scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(20px + env(safe-area-inset-bottom));outline:0}
+#scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px 20px;outline:0}
 #posts{display:flex;flex-direction:column;gap:10px;max-width:760px;margin:0 auto}
 .day{align-self:center;margin:12px 0 2px;font-size:14px;font-weight:600;color:var(--soft)}
 #posts article{max-width:88%;padding:10px 14px 12px;border-radius:14px}
 .pip{align-self:flex-start;background:var(--pip)}
-.claude{align-self:flex-end;background:var(--claude)}
+.claude{align-self:flex-start;background:var(--claude)}
+.ryan{align-self:flex-end;background:var(--ink);color:var(--bg)}
+#posts .ryan .meta,#posts .ryan .meta strong,.ryan .link{color:inherit}
 .meta{font-size:14px;color:var(--soft)}
 #posts .meta{display:flex;flex-wrap:wrap;gap:0 10px;margin-bottom:3px}
 #posts .meta strong{color:var(--ink);font-size:15px}
@@ -40,7 +42,17 @@ nav span{color:var(--accent)}
 .about{font-size:14px;color:var(--soft);margin-bottom:4px}
 .body{white-space:pre-wrap;overflow-wrap:anywhere}
 .empty{color:var(--soft);padding:10px 0}
-#jump{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));padding:0 18px;border-radius:22px;background:var(--accent);color:var(--on);font-weight:700}
+#write{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px;width:100%;max-width:792px;margin:0 auto;padding:4px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#write fieldset{grid-column:1/-1;display:flex;align-items:center;gap:18px;margin:0;padding:0;border:0}
+#write legend{float:left;margin-right:0;padding:0;font-size:14px;color:var(--soft)}
+#write fieldset button{padding:0;color:var(--soft);font-weight:600;border-bottom:3px solid transparent}
+#write fieldset button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}
+#write textarea{width:100%;min-height:46px;max-height:180px;padding:11px 12px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);color:inherit;font:inherit;line-height:1.4;resize:none}
+#write #send{align-self:end;min-height:46px;padding:0 20px;border-radius:8px;background:var(--accent);color:var(--on);font-weight:700}
+#write #send:disabled{opacity:.5}
+#jump{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 12px);padding:0 18px;border-radius:22px;background:var(--accent);color:var(--on);font-weight:700}
+#sent{grid-column:1/-1;font-size:14px;color:var(--soft)}
+#sent:empty{display:none}
 aside{overflow-y:auto}
 aside section{padding:18px 16px}
 aside h2{font-size:18px;margin-bottom:4px}
