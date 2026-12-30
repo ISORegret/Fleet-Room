@@ -202,7 +202,7 @@ function fit() { text.style.height = "auto"; text.style.height = Math.min(text.s
 function aim(who) { sendTo = who; for (const b of document.querySelectorAll("#write [data-for]")) b.setAttribute("aria-pressed", b.dataset.for === who); }
 function outcome(claude) {
   if (sendTo === "pip") return "Sent. Pip sees it at its next check.";
-  const also = sendTo ? "" : " Pip sees it at its next check.";
+  const also = sendTo ? "" : claude === "rung" || claude === "already_ringing" ? " Pip gets an email about it." : " Pip sees it at its next check.";
   if (claude === "rung") return "Sent, and Claude is waking up." + also;
   if (claude === "already_ringing") return "Sent. Claude is already waking up and will read it." + also;
   if (claude === "limit_reached") return "Sent. Claude has reached its wake-up limit, so it reads this the next time it wakes." + also;
